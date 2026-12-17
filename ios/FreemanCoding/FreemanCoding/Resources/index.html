@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>Freeman coding</title>
+<style>
+  :root {
+    --bg: #EFEFEF;
+    --text: #1E2732;
+    --label: #6A6A6A;
+    --title: #3A3A3A;
+    --brand: #A04040;
+    --btn-text: #1E3A52;
+    --blue-top: #D6EBFA;
+    --blue-mid: #B7D9F0;
+    --blue-bot: #9BC8E6;
+    --blue-edge: #6E9DBF;
+    --blue-stroke: #8BB6D4;
+    --white: #FFFFFF;
+    --field-bg: #F7F9FB;
+    --field-stroke: #CCD4DF;
+    --danger: #D32F2F;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px; -webkit-text-size-adjust: 100%;
+  }
+  body { padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); }
+  .row { display: flex; align-items: center; }
+  .header { padding-bottom: 8px; }
+  .brand { flex: 1; font-size: 20px; font-weight: 700; color: var(--brand); }
+  .lang-wrap { display: flex; align-items: center; gap: 4px; }
+  select {
+    font-size: 15px; color: var(--text); background: transparent; border: none;
+    outline: none; padding: 4px 2px; -webkit-appearance: none; appearance: none;
+    font-family: inherit;
+  }
+  .lang-select { min-width: 100px; padding-right: 18px;
+    background-image: linear-gradient(45deg, transparent 50%, #7a7a7a 50%), linear-gradient(135deg, #7a7a7a 50%, transparent 50%);
+    background-position: right 6px center, right 1px center;
+    background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+  .field-select { width: 100%; font-size: 16px; color: var(--text);
+    background-image: linear-gradient(45deg, transparent 50%, #7a7a7a 50%), linear-gradient(135deg, #7a7a7a 50%, transparent 50%);
+    background-position: right 8px center, right 3px center;
+    background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+    padding-right: 22px; }
+  h2.section { font-size: 16px; font-weight: 700; color: var(--title); margin: 10px 0 4px; }
+  .label { font-size: 12px; color: var(--label); display: block; margin-bottom: -2px; }
+  /* Light blue raised button: gradient body + darker bottom edge (bevel). */
+  button {
+    -webkit-appearance: none; appearance: none; font-family: inherit;
+    color: var(--btn-text); font-size: 12px; font-weight: 500; line-height: 1.2;
+    text-align: center; border: 1px solid var(--blue-stroke);
+    border-radius: 3px; min-height: 36px; padding: 2px 6px 4px;
+    background: linear-gradient(180deg, var(--blue-top) 0%, var(--blue-mid) 55%, var(--blue-bot) 100%);
+    box-shadow: 0 3px 0 var(--blue-edge), inset 0 1px 0 rgba(255,255,255,.7);
+    cursor: pointer; margin: 0; position: relative; top: 0;
+  }
+  button:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--blue-edge), inset 0 1px 0 rgba(255,255,255,.5);
+    background: linear-gradient(180deg, #B7D9F0 0%, #A9D2EB 100%);
+  }
+  button:disabled { opacity: .55; }
+  .btn-row { display: flex; gap: 4px; padding: 4px 0; }
+  .btn-row > button { flex: 1; min-width: 0; }
+  .btn-row > button.wide { flex: 1.5; }
+  .stack > button { width: 100%; margin-top: 6px; }
+  textarea, input[type=text], input[type=number], input[type=tel], input[type=search] {
+    width: 100%; font-family: inherit; font-size: 15px; color: var(--text);
+    border: 1px solid var(--field-stroke); border-radius: 6px; background: var(--white);
+    padding: 8px; outline: none; -webkit-appearance: none; appearance: none;
+  }
+  textarea { resize: vertical; min-height: 90px; font-family: ui-monospace, Menlo, monospace; line-height: 1.35; }
+  .status { font-size: 12px; color: var(--danger); padding: 4px 0; min-height: 0; }
+  .status:empty { display: none; }
+  .two-col { display: flex; gap: 6px; }
+  .two-col > div { flex: 1; min-width: 0; }
+  .edit-row { display: flex; gap: 4px; align-items: center; padding-top: 6px; }
+  .edit-row .pos { flex: 0.8; min-width: 0; }
+  .edit-row .val { flex: 0.8; min-width: 0; }
+  .edit-row .note { flex: 1.6; min-width: 0; }
+  .edit-row button.remove { width: 38px; min-width: 38px; flex: none; }
+  .edit-empty { font-size: 12px; color: #667282; padding: 4px 0 6px; }
+  .result-box {
+    min-height: 80px; background: var(--field-bg); border: 1px solid var(--field-stroke);
+    border-radius: 6px; padding: 8px; font-family: ui-monospace, Menlo, monospace;
+    font-size: 13px; line-height: 1.15; white-space: pre-wrap; word-break: break-all;
+    user-select: text; -webkit-user-select: text;
+  }
+  .hl { color: #D32F2F; font-weight: 700; background: #FFE0E0; }
+  .qr-box {
+    width: 100%; margin-top: 8px; background: var(--white); border-radius: 6px;
+    min-height: 120px; display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .qr-box img { width: 100%; height: auto; display: block; max-width: 100%; }
+  .summary { font-size: 11px; color: #667282; padding: 6px 0 4px; white-space: pre-line; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none;
+    align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 10px; width: 100%; max-width: 420px;
+    max-height: 86vh; overflow: auto; padding: 16px;
+  }
+  .modal h3 { margin: 0 0 8px; font-size: 18px; }
+  .modal .stack > button { margin-top: 6px; }
+  .list { border: 1px solid var(--field-stroke); border-radius: 6px; max-height: 200px; overflow: auto; margin: 8px 0; }
+  .list .item { padding: 8px 10px; font-size: 14px; border-bottom: 1px solid #eee; }
+  .list .item:last-child { border-bottom: none; }
+  .list .item.sel { background: #D6EBFA; }
+  .list .empty { color: #888; padding: 10px; font-size: 13px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: rgba(30,39,50,.9); color: #fff; padding: 8px 14px; border-radius: 8px;
+    font-size: 13px; z-index: 200; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90%;
+    text-align: center; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="row header">
+    <div class="brand">Freeman coding</div>
+    <div class="lang-wrap">
+      <select id="languageSelect" class="lang-select" aria-label="Язык">
+        <option value="ru">Русский</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+  </div>
+
+  <h2 class="section" id="lblSource">Исходный код</h2>
+  <div class="btn-row">
+    <button id="btnScanCamera" type="button">Сканировать камерой</button>
+    <button id="btnQrFromFile" type="button">QR из файла</button>
+    <button id="btnPaste" type="button">Вставить из буфера</button>
+  </div>
+  <textarea id="sourceInput" spellcheck="false" autocapitalize="characters" autocomplete="off"></textarea>
+  <div class="status" id="decodeStatus"></div>
+
+  <div class="two-col">
+    <div>
+      <span class="label" id="lblCodeType">Тип кода</span>
+      <select id="presetSelect" class="field-select">
+        <option value="bcm188">BCM 188 бит: без подписи</option>
+        <option value="bdmCrc">BDM / 1424 бит: последние 2 HEX = CRC</option>
+        <option value="manual">Ручной режим</option>
+      </select>
+    </div>
+    <div>
+      <span class="label" id="lblSignature">Подпись</span>
+      <select id="signatureSelect" class="field-select">
+        <option value="auto">По типу кода</option>
+        <option value="crc8">CRC-8/SAE-J1850 в последних 2 HEX</option>
+        <option value="none">Без подписи</option>
+      </select>
+    </div>
+  </div>
+
+  <h2 class="section" id="lblEdits">Правки по символам</h2>
+  <div class="btn-row">
+    <button id="btnAddEdit" type="button">Добавить строку</button>
+    <button id="btnEditSets" class="wide" type="button">Сохранить / загрузить правки</button>
+  </div>
+  <div id="editRows"></div>
+  <div class="edit-empty" id="editRowsEmpty">Нет правок — нажмите «Добавить строку».</div>
+
+  <h2 class="section" id="lblResult">Готовый код</h2>
+  <div id="resultText" class="result-box">—</div>
+  <button id="btnCopyResult" type="button" style="width:100%;margin-top:6px;">Копировать результат</button>
+  <div class="qr-box" id="qrBox"></div>
+  <div class="btn-row" style="padding-top:6px;">
+    <button id="btnOpenQr" type="button">Открыть QR</button>
+    <button id="btnSaveQr" type="button">Сохранить QR</button>
+  </div>
+  <div id="summaryText" class="summary"></div>
+
+  <!-- Saved edit sets modal -->
+  <div class="modal-bg" id="editSetsModal">
+    <div class="modal">
+      <h3 id="lblEditSets">Сохранённые правки</h3>
+      <input type="text" id="editSetName" placeholder="Название набора правок" autocomplete="off">
+      <div class="list" id="editSetList"></div>
+      <div class="stack">
+        <button id="btnSaveCurrent" type="button">Сохранить текущие правки</button>
+        <button id="btnLoadSelected" type="button">Загрузить выбранные</button>
+        <button id="btnUpdateSelected" type="button">Обновить выбранные</button>
+        <button id="btnDeleteSelected" type="button">Удалить выбранные</button>
+        <button id="btnCloseEditSets" type="button">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR modal -->
+  <div class="modal-bg" id="qrModal">
+    <div class="modal" style="text-align:center;">
+      <h3 id="lblQrModal">QR код результата</h3>
+      <div id="qrModalImg" style="background:#fff;"></div>
+      <div class="stack"><button id="btnCloseQr" type="button">Закрыть</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+/* Native bridge (available only inside the iOS app's WKWebView). */
+(function () {
+  var handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native;
+  if (!handler) return;
+  var seq = 1, pending = {};
+  function post(msg) { try { handler.postMessage(msg); } catch (e) {} }
+  window.__nativeSeq = function () { return seq++; };
+  window.__nativePending = pending;
+  window.fc_nativeResult = function (id, value) {
+    var cb = pending[id]; delete pending[id];
+    if (cb) cb(value);
+  };
+  window.FCNative = {
+    qrPng: function (code, cb) { var id = window.__nativeSeq(); pending[id] = cb; post({ action: 'qrPng', code: code, id: id }); },
+    scanCamera: function () { post({ action: 'scanCamera' }); },
+    pickImage: function () { post({ action: 'pickImage' }); },
+    openQr: function (code, cb) { var id = window.__nativeSeq(); pending[id] = cb; post({ action: 'openQr', code: code, id: id }); },
+    saveQr: function (code) { post({ action: 'saveQr', code: code }); }
+  };
+})();
+</script>
+<script>
+'use strict';
+/* ===================== i18n ===================== */
+var STR = {
+  ru: {
+    app: 'Freeman coding', lang: 'Язык',
+    source: 'Исходный код', scan: 'Сканировать камерой', qrFile: 'QR из файла', paste: 'Вставить из буфера',
+    codeType: 'Тип кода', p_bcm: 'BCM 188 бит: без подписи', p_bdm: 'BDM / 1424 бит: последние 2 HEX = CRC', p_manual: 'Ручной режим',
+    signature: 'Подпись', s_auto: 'По типу кода', s_crc8: 'CRC-8/SAE-J1850 в последних 2 HEX', s_none: 'Без подписи',
+    edits: 'Правки по символам', addRow: 'Добавить строку', saveLoad: 'Сохранить / загрузить правки',
+    posHint: 'Символ', valHint: 'Значение', noteHint: 'Комментарий', remove: 'Удалить',
+    emptyEdits: 'Нет правок — нажмите «Добавить строку».',
+    result: 'Готовый код', copy: 'Копировать результат', openQr: 'Открыть QR', saveQr: 'Сохранить QR',
+    empty: '—', noData: 'Нет данных', diff: 'Изменено: %d · CRC: %s',
+    copied: 'Скопировано', nothing: 'Нет результатов', clipboardEmpty: 'Буфер обмена пуст',
+    qrNotFound: 'QR-код не найден', qrSaved: 'QR сохранён', qrSaveFail: 'Не удалось сохранить',
+    qrTooLong: 'Слишком длинный код для QR', pickFile: 'Выберите изображение',
+    selFirst: 'Выберите пункт в списке', needName: 'Введите название', needEdit: 'Нет правок для сохранения',
+    saved: 'Сохранено: %s', loaded: '%d правок загружено',
+    editSets: 'Сохранённые правки', setHint: 'Название набора правок',
+    saveCurrent: 'Сохранить текущие правки', loadSel: 'Загрузить выбранные', updateSel: 'Обновить выбранные',
+    deleteSel: 'Удалить выбранные', close: 'Закрыть', qrModal: 'QR код результата',
+    cameraHint: 'Наведите камеру на QR-код', stop: 'Остановить', manual: 'Ввести код вручную', apply: 'Применить',
+    camUnavailable: 'Камера или декодер недоступны.'
+  },
+  en: {
+    app: 'Freeman coding', lang: 'Language',
+    source: 'Source code', scan: 'Scan with camera', qrFile: 'QR from file', paste: 'Paste from clipboard',
+    codeType: 'Code type', p_bcm: 'BCM 188 bit: no signature', p_bdm: 'BDM / 1424 bit: last 2 HEX = CRC', p_manual: 'Manual mode',
+    signature: 'Signature', s_auto: 'By code type', s_crc8: 'CRC-8/SAE-J1850 in the last 2 HEX', s_none: 'No signature',
+    edits: 'Character edits', addRow: 'Add row', saveLoad: 'Save / load edits',
+    posHint: 'Char', valHint: 'Value', noteHint: 'Note', remove: 'Remove',
+    emptyEdits: 'No edits — tap “Add row”.',
+    result: 'Final code', copy: 'Copy result', openQr: 'Open QR', saveQr: 'Save QR',
+    empty: '—', noData: 'No data', diff: 'Changed: %d · CRC: %s',
+    copied: 'Copied', nothing: 'Nothing to copy', clipboardEmpty: 'Clipboard is empty',
+    qrNotFound: 'QR code not found', qrSaved: 'QR saved', qrSaveFail: 'Failed to save',
+    qrTooLong: 'Code is too long for a QR', pickFile: 'Pick an image',
+    selFirst: 'Select an item in the list', needName: 'Enter a name', needEdit: 'No edits to save',
+    saved: 'Saved: %s', loaded: 'Edits loaded: %d',
+    editSets: 'Saved edits', setHint: 'Edit set name',
+    saveCurrent: 'Save current edits', loadSel: 'Load selected', updateSel: 'Update selected',
+    deleteSel: 'Delete selected', close: 'Close', qrModal: 'Result QR code',
+    cameraHint: 'Point the camera at the QR code', stop: 'Stop', manual: 'Enter code manually', apply: 'Apply',
+    camUnavailable: 'Camera or decoder unavailable.'
+  }
+};
+var T = STR.ru;
+var LANG = (function () {
+  try { var s = localStorage.getItem('fc_lang'); if (s === 'en' || s === 'ru') return s; } catch (e) {}
+  var nav = (navigator.language || 'ru').toLowerCase();
+  return nav.indexOf('en') === 0 ? 'en' : 'ru';
+})();
+T = STR[LANG];
+
+/* ===================== logic (port of ConfigLogic/HexUtil/Crc8) ===================== */
+function isHexChar(c) { var k = c.charCodeAt(0); return (k >= 48 && k <= 57) || (k >= 65 && k <= 70) || (k >= 97 && k <= 102); }
+function normalize(s) {
+  if (s == null) s = '';
+  var out = '';
+  for (var i = 0; i < s.length; i++) { var c = s.charAt(i); if (isHexChar(c)) out += c.toUpperCase(); }
+  return out;
+}
+function cleanCode(s) {
+  if (s == null) return '';
+  s = String(s).trim();
+  s = s.split('0x').join('').split('0X').join('');
+  return normalize(s);
+}
+function hexToBytes(hex) {
+  var s = normalize(hex);
+  if (s.length % 2 !== 0) s += '0';
+  var out = [];
+  for (var i = 0; i < s.length; i += 2) out.push(parseInt(s.substr(i, 2), 16));
+  return out;
+}
+/* CRC-8/SAE-J1850: poly 0x1D, init 0xFF, refin/refout, xorout 0xFF (check 0x4B). */
+function crc8(bytes) {
+  var crc = 0xFF;
+  for (var i = 0; i < bytes.length; i++) {
+    crc ^= (bytes[i] & 0xFF);
+    for (var b = 0; b < 8; b++) {
+      if (crc & 0x80) crc = ((crc << 1) ^ 0x1D) & 0xFF; else crc = (crc << 1) & 0xFF;
+    }
+  }
+  return crc ^ 0xFF;
+}
+function crc8HexText(hex) { return crc8(hexToBytes(hex)); }
+function hex2(n) { var h = (n & 0xFF).toString(16).toUpperCase(); return h.length < 2 ? '0' + h : h; }
+function effectiveSignature(preset, sig) {
+  if (sig === 'crc8') return 'crc8';
+  if (sig === 'none') return 'none';
+  return preset === 'bdmCrc' ? 'crc8' : 'none';
+}
+function applyEdits(source, edits) {
+  if (source == null) source = '';
+  if (!edits || !edits.length) return source;
+  var chars = source.split('');
+  for (var e = 0; e < edits.length; e++) {
+    var ed = edits[e]; if (!ed || ed.value == null) continue;
+    var val = normalize(ed.value); if (!val) continue;
+    var pos = ed.pos > 0 ? ed.pos : 1;
+    for (var k = 0; k < val.length; k++) {
+      var idx = pos - 1 + k;
+      if (idx < chars.length) chars[idx] = val.charAt(k);
+      else { while (chars.length < idx) chars.push('0'); chars.push(val.charAt(k)); }
+    }
+  }
+  return chars.join('');
+}
+function applySignature(code, preset, sig) {
+  if (code == null) return '';
+  if (effectiveSignature(preset, sig) === 'crc8' && code.length >= 4) {
+    var body = code.slice(0, code.length - 2);
+    return body + hex2(crc8HexText(body));
+  }
+  return code;
+}
+function buildResult(input, edits, preset, sig) {
+  var code = cleanCode(input);
+  code = applyEdits(code, edits);
+  code = applySignature(code, preset, sig);
+  return code;
+}
+function diffCount(original, result) {
+  var a = normalize(original), b = normalize(result), max = Math.max(a.length, b.length), d = 0;
+  for (var i = 0; i < max; i++) {
+    var ca = i < a.length ? a.charAt(i) : '', cb = i < b.length ? b.charAt(i) : '';
+    if (ca !== cb) d++;
+  }
+  return d;
+}
+function summary(code, preset) {
+  code = normalize(code);
+  if (!code) return null;
+  var bdm = preset === 'bdmCrc';
+  var bits = bdm ? 1424 : 188, hexLen = bdm ? 356 : 47, type = bdm ? 'BDM' : 'BCM';
+  var crc = -1;
+  if (code.length >= 2) crc = crc8HexText(code.slice(0, code.length - 2));
+  return type + ' · ' + bits + ' bit · HEX ' + code.length + '/' + hexLen + (crc >= 0 ? ' · CRC ' + hex2(crc) : '');
+}
+function findHexCandidates(text) {
+  var out = [];
+  if (text == null) return out;
+  var lines = String(text).split(/\r?\n/);
+  for (var i = 0; i < lines.length; i++) {
+    var s = lines[i].trim(), colon = s.lastIndexOf(':');
+    if (colon >= 0 && colon < s.length - 1) {
+      var h = normalize(s.slice(colon + 1));
+      if (h.length >= 40) out.push(h);
+    }
+  }
+  var all = normalize(text);
+  if (!out.length && all.length >= 40) out.push(all);
+  return out;
+}
+/* Map normalized-HEX index -> raw-text index (skips spaces and "0x"); used for highlight. */
+function hexIndexMap(raw) {
+  var map = [], clean = '';
+  for (var i = 0; i < raw.length; i++) {
+    var c = raw.charAt(i);
+    if (c === '0' && i + 1 < raw.length && (raw.charAt(i + 1) === 'x' || raw.charAt(i + 1) === 'X')) { i++; continue; }
+    if (isHexChar(c)) { clean += c.toUpperCase(); map.push(i); }
+  }
+  return { clean: clean, map: map };
+}
+
+/* ===================== state ===================== */
+var state = {
+  preset: 'bcm188', signature: 'auto',
+  edits: [],      // {pos:str, value:str, note:str}
+  editSets: []    // {name, edits:[{pos,value,note}]}
+};
+try {
+  var saved = localStorage.getItem('fc_edit_sets');
+  if (saved) state.editSets = JSON.parse(saved) || [];
+} catch (e) {}
+
+/* ===================== elements ===================== */
+function $(id) { return document.getElementById(id); }
+var sourceInput, resultText, summaryText, decodeStatus, editRows, editRowsEmpty, qrBox;
+
+/* ===================== render ===================== */
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+function highlight(code) {
+  // returns HTML with edited positions wrapped in <span class="hl">
+  var raw = code || '';
+  var info = hexIndexMap(raw);
+  var marks = {}; // raw index -> true
+  for (var r = 0; r < state.edits.length; r++) {
+    var ed = state.edits[r];
+    var p = parseInt(ed.pos, 10);
+    if (!(p > 0)) continue;
+    var cnt = Math.max(1, normalize(ed.value || '').length);
+    for (var k = 0; k < cnt; k++) {
+      var ci = p - 1 + k;
+      if (ci < 0 || ci >= info.map.length) continue;
+      marks[info.map[ci]] = true;
+    }
+  }
+  var html = '', i = 0;
+  while (i < raw.length) {
+    if (!marks[i]) { html += esc(raw.charAt(i)); i++; continue; }
+    var j = i; while (j < raw.length && marks[j]) j++;
+    html += '<span class="hl">' + esc(raw.slice(i, j)) + '</span>';
+    i = j;
+  }
+  return html;
+}
+
+function updateAll() {
+  // collect edits from state (already synced from inputs)
+  var edits = state.edits;
+  var src = sourceInput.value;
+  var code = buildResult(src, edits, state.preset, state.signature);
+  if (!code) {
+    resultText.innerHTML = esc(T.empty);
+    summaryText.textContent = T.noData;
+    qrBox.innerHTML = '';
+    renderEditRowsEmpty();
+    return;
+  }
+  resultText.innerHTML = highlight(code);
+  var compact = cleanCode(code);
+  var sum = summary(compact, state.preset) || '';
+  var crc = '';
+  if (compact.length >= 4) crc = hex2(crc8HexText(compact.slice(0, compact.length - 2)));
+  var diff = diffCount(src, code);
+  summaryText.textContent = sum + '\n' + T.diff.replace('%d', diff).replace('%s', crc);
+  renderEditRowsEmpty();
+  renderQr(compact);
+}
+
+function renderEditRowsEmpty() {
+  editRowsEmpty.style.display = state.edits.length ? 'none' : 'block';
+}
+
+/* ===================== QR (native bridge; fallback: hidden img) ===================== */
+var lastQrCode = null;
+var qrSeq = 0;
+function renderQr(code) {
+  lastQrCode = code;
+  var seq = ++qrSeq;
+  if (window.FCNative && FCNative.qrPng) {
+    FCNative.qrPng(code, function (b64) {
+      if (seq !== qrSeq) return;
+      if (!b64) { qrBox.innerHTML = ''; return; }
+      qrBox.innerHTML = '<img alt="QR" src="data:image/png;base64,' + b64 + '">';
+    });
+  } else {
+    qrBox.innerHTML = '';
+  }
+}
+
+/* ===================== edit rows DOM ===================== */
+function renderEditRows() {
+  editRows.innerHTML = '';
+  for (var i = 0; i < state.edits.length; i++) {
+    (function (idx) {
+      var ed = state.edits[idx];
+      var row = document.createElement('div');
+      row.className = 'edit-row';
+      var pos = document.createElement('input');
+      pos.type = 'tel'; pos.className = 'pos'; pos.placeholder = T.posHint; pos.maxLength = 4;
+      pos.setAttribute('inputmode', 'numeric');
+      pos.value = ed.pos || '';
+      pos.addEventListener('input', function () { ed.pos = pos.value; updateAll(); });
+      var val = document.createElement('input');
+      val.type = 'text'; val.className = 'val'; val.placeholder = T.valHint; val.maxLength = 16;
+      val.setAttribute('autocapitalize', 'characters'); val.setAttribute('autocorrect', 'off');
+      val.value = ed.value || '';
+      val.addEventListener('input', function () { ed.value = val.value; updateAll(); });
+      var note = document.createElement('input');
+      note.type = 'text'; note.className = 'note'; note.placeholder = T.noteHint;
+      note.value = ed.note || '';
+      note.addEventListener('input', function () { ed.note = note.value; });
+      var rm = document.createElement('button');
+      rm.type = 'button'; rm.className = 'remove'; rm.textContent = '✕';
+      rm.setAttribute('aria-label', T.remove);
+      rm.addEventListener('click', function () { state.edits.splice(idx, 1); renderEditRows(); updateAll(); });
+      row.appendChild(pos); row.appendChild(val); row.appendChild(note); row.appendChild(rm);
+      editRows.appendChild(row);
+    })(i);
+  }
+  renderEditRowsEmpty();
+}
+function addEditRow(pos, value, note) {
+  state.edits.push({ pos: pos ? String(pos) : '', value: value || '', note: note || '' });
+  renderEditRows(); updateAll();
+}
+
+/* ===================== saved edit sets ===================== */
+function cleanEdits() {
+  var out = [];
+  for (var i = 0; i < state.edits.length; i++) {
+    var e = state.edits[i], v = normalize(e.value || '');
+    if (!v) continue;
+    out.push({ pos: parseInt(e.pos, 10) || 0, value: v, note: e.note || '' });
+  }
+  return out;
+}
+function saveEditSets() { try { localStorage.setItem('fc_edit_sets', JSON.stringify(state.editSets)); } catch (e) {} }
+function renderEditSetList() {
+  var list = $('editSetList'); list.innerHTML = '';
+  if (!state.editSets.length) { list.innerHTML = '<div class="empty">—</div>'; return; }
+  for (var i = 0; i < state.editSets.length; i++) {
+    (function (idx) {
+      var s = state.editSets[idx];
+      var it = document.createElement('div'); it.className = 'item';
+      it.textContent = s.name + '  (' + (s.edits ? s.edits.length : 0) + ')';
+      it.addEventListener('click', function () {
+        var els = list.querySelectorAll('.item'); for (var k = 0; k < els.length; k++) els[k].classList.remove('sel');
+        it.classList.add('sel'); editSetSel = idx;
+      });
+      list.appendChild(it);
+    })(i);
+  }
+}
+var editSetSel = -1;
+function openEditSets() {
+  editSetSel = -1; $('editSetName').value = '';
+  $('lblEditSets').textContent = T.editSets;
+  $('editSetName').placeholder = T.setHint;
+  $('btnSaveCurrent').textContent = T.saveCurrent;
+  $('btnLoadSelected').textContent = T.loadSel;
+  $('btnUpdateSelected').textContent = T.updateSel;
+  $('btnDeleteSelected').textContent = T.deleteSel;
+  $('btnCloseEditSets').textContent = T.close;
+  renderEditSetList();
+  $('editSetsModal').classList.add('show');
+}
+
+/* ===================== i18n apply ===================== */
+function applyLang() {
+  T = STR[LANG];
+  document.documentElement.lang = LANG;
+  $('lblSource').textContent = T.source;
+  $('btnScanCamera').textContent = T.scan;
+  $('btnQrFromFile').textContent = T.qrFile;
+  $('btnPaste').textContent = T.paste;
+  $('lblCodeType').textContent = T.codeType;
+  $('lblSignature').textContent = T.signature;
+  $('lblEdits').textContent = T.edits;
+  $('btnAddEdit').textContent = T.addRow;
+  $('btnEditSets').textContent = T.saveLoad;
+  $('editRowsEmpty').textContent = T.emptyEdits;
+  $('lblResult').textContent = T.result;
+  $('btnCopyResult').textContent = T.copy;
+  $('btnOpenQr').textContent = T.openQr;
+  $('btnSaveQr').textContent = T.saveQr;
+  var p = $('presetSelect').options;
+  if (p.length >= 3) { p[0].text = T.p_bcm; p[1].text = T.p_bdm; p[2].text = T.p_manual; }
+  var sg = $('signatureSelect').options;
+  if (sg.length >= 3) { sg[0].text = T.s_auto; sg[1].text = T.s_crc8; sg[2].text = T.s_none; }
+  $('lblEditSets').textContent = T.editSets;
+  $('lblQrModal').textContent = T.qrModal;
+  $('btnCloseQr').textContent = T.close;
+  $('languageSelect').value = LANG;
+}
+
+/* ===================== toast ===================== */
+var toastTimer = null;
+function toast(msg) {
+  var el = $('toast'); el.textContent = msg; el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+}
+
+/* ===================== handle decoded text ===================== */
+function handleDecodedText(text) {
+  var hex = normalize(text);
+  var cands = findHexCandidates(text);
+  if (cands.length) hex = cands[0];
+  sourceInput.value = hex;
+  decodeStatus.textContent = '';
+  updateAll();
+}
+
+/* ===================== native callbacks used by Swift ===================== */
+window.fc_setDecodedText = function (text) { handleDecodedText(text); };
+window.fc_toast = function (msg) { toast(msg); };
+window.fc_setStatus = function (msg) { decodeStatus.textContent = msg || ''; };
+window.fc_getLang = function () { return LANG; };
+
+/* ===================== init ===================== */
+function init() {
+  sourceInput = $('sourceInput'); resultText = $('resultText'); summaryText = $('summaryText');
+  decodeStatus = $('decodeStatus'); editRows = $('editRows'); editRowsEmpty = $('editRowsEmpty'); qrBox = $('qrBox');
+
+  sourceInput.addEventListener('input', function () { updateAll(); });
+  $('presetSelect').addEventListener('change', function (e) { state.preset = e.target.value; updateAll(); });
+  $('signatureSelect').addEventListener('change', function (e) { state.signature = e.target.value; updateAll(); });
+  $('languageSelect').addEventListener('change', function (e) {
+    LANG = e.target.value; try { localStorage.setItem('fc_lang', LANG); } catch (err) {}
+    applyLang(); renderEditRows(); updateAll();
+  });
+
+  $('btnScanCamera').addEventListener('click', function () {
+    if (window.FCNative && FCNative.scanCamera) FCNative.scanCamera();
+    else toast(T.camUnavailable);
+  });
+  $('btnQrFromFile').addEventListener('click', function () {
+    if (window.FCNative && FCNative.pickImage) FCNative.pickImage();
+    else toast(T.pickFile);
+  });
+  $('btnPaste').addEventListener('click', function () {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (t) {
+        if (!t) { toast(T.clipboardEmpty); return; }
+        sourceInput.value = t; decodeStatus.textContent = ''; updateAll();
+      }).catch(function () { toast(T.clipboardEmpty); });
+    } else { toast(T.clipboardEmpty); }
+  });
+
+  $('btnAddEdit').addEventListener('click', function () { addEditRow('', '', ''); });
+  $('btnEditSets').addEventListener('click', openEditSets);
+
+  $('btnSaveCurrent').addEventListener('click', function () {
+    var edits = cleanEdits();
+    if (!edits.length) { toast(T.needEdit); return; }
+    var nm = $('editSetName').value.trim();
+    if (!nm) { toast(T.needName); return; }
+    state.editSets.unshift({ name: nm, edits: edits }); saveEditSets(); renderEditSetList(); editSetSel = -1;
+    toast(T.saved.replace('%s', nm));
+  });
+  $('btnLoadSelected').addEventListener('click', function () {
+    if (editSetSel < 0 || editSetSel >= state.editSets.length) { toast(T.selFirst); return; }
+    var s = state.editSets[editSetSel];
+    state.edits = (s.edits || []).map(function (e) { return { pos: e.pos != null ? String(e.pos) : '', value: e.value || '', note: e.note || '' }; });
+    renderEditRows(); updateAll();
+    toast(T.loaded.replace('%d', state.edits.length));
+  });
+  $('btnUpdateSelected').addEventListener('click', function () {
+    if (editSetSel < 0 || editSetSel >= state.editSets.length) { toast(T.selFirst); return; }
+    state.editSets[editSetSel].edits = cleanEdits(); saveEditSets();
+    toast(T.saved.replace('%s', state.editSets[editSetSel].name));
+  });
+  $('btnDeleteSelected').addEventListener('click', function () {
+    if (editSetSel < 0 || editSetSel >= state.editSets.length) { toast(T.selFirst); return; }
+    state.editSets.splice(editSetSel, 1); editSetSel = -1; saveEditSets(); renderEditSetList();
+  });
+  $('btnCloseEditSets').addEventListener('click', function () { $('editSetsModal').classList.remove('show'); });
+
+  $('btnCopyResult').addEventListener('click', function () {
+    var r = resultText.textContent;
+    if (!r || r === T.empty) { toast(T.nothing); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(r).then(function () { toast(T.copied); }).catch(function () { toast(T.copied); });
+    } else { toast(T.copied); }
+  });
+  $('btnOpenQr').addEventListener('click', function () {
+    if (!lastQrCode) { toast(T.nothing); return; }
+    if (window.FCNative && FCNative.openQr) FCNative.openQr(lastQrCode, renderQrToModal);
+    else {
+      var img = qrBox.querySelector('img');
+      $('qrModalImg').innerHTML = img ? img.outerHTML : '';
+      $('qrModal').classList.add('show');
+    }
+  });
+  $('btnCloseQr').addEventListener('click', function () { $('qrModal').classList.remove('show'); });
+  $('btnSaveQr').addEventListener('click', function () {
+    if (!lastQrCode) { toast(T.nothing); return; }
+    if (window.FCNative && FCNative.saveQr) FCNative.saveQr(lastQrCode);
+    else toast(T.qrSaveFail);
+  });
+
+  applyLang(); renderEditRows(); updateAll();
+}
+var renderQrToModal = function (b64) {
+  $('qrModalImg').innerHTML = b64 ? '<img alt="QR" style="width:100%;" src="data:image/png;base64,' + b64 + '">' : '';
+  $('qrModal').classList.add('show');
+};
+window.fc_showQrModal = renderQrToModal;
+window.fc_renderQr = renderQr;
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+</script>
+</body>
+</html>
